@@ -121,6 +121,16 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      # Flux (CSS komponen) terinstal via Composer ke vendor/, dibutuhkan Vite saat build.
+      - name: Install Composer dependencies
+        run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --no-progress
+
       - name: Install NPM dependencies
         run: npm ci
 
