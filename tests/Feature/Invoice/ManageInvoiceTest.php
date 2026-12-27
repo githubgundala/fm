@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\DiscountType;
 use App\Enums\InvoiceStatus;
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\Invoices\Pages\CreateInvoice;
@@ -12,6 +13,7 @@ use App\Services\InvoiceDuplicator;
 use App\Services\InvoiceNumberGenerator;
 
 use function Pest\Laravel\assertDatabaseHas;
+use function Pest\Laravel\get;
 use function Pest\Livewire\livewire;
 
 beforeEach(function (): void {
@@ -210,6 +212,41 @@ it('lists invoice records in the table', function (): void {
         ->searchTable($invoices->first()->invoice_number)
         ->assertCanSeeTableRecords($invoices->take(1))
         ->assertCanNotSeeTableRecords($invoices->skip(1));
+});
+
+it('shows discount information in the invoice list when a discount is applied', function (): void {
+    $discounted = Invoice::factory()->create([
+        'discount_type' => DiscountType::Percent,
+        'discount_value' => 10,
+        'tax_rate' => 11,
+    ]);
+    InvoiceItem::factory()->for($discounted, 'invoice')->create(['qty' => 1, 'unit_price' => 1_000_000]);
+    $discounted->refresh();
+
+    $plain = Invoice::factory()->create();
+    InvoiceItem::factory()->for($plain, 'invoice')->create(['qty' => 1, 'unit_price' => 500_000]);
+    $plain->refresh();
+
+    livewire(ListInvoices::class)
+        ->assertSee('Diskon')
+        ->assertSee('10%')
+        ->assertSee('100,000.00')
+        ->assertTableColumnStateSet('discount_description', null, $plain);
+});
+
+it('shows the discount on the invoice view page when applied', function (): void {
+    $invoice = Invoice::factory()->create([
+        'discount_type' => DiscountType::Fixed,
+        'discount_value' => 150_000,
+        'tax_rate' => null,
+    ]);
+    InvoiceItem::factory()->for($invoice, 'invoice')->create(['qty' => 1, 'unit_price' => 1_000_000]);
+    $invoice->refresh();
+
+    get(InvoiceResource::getUrl('view', ['record' => $invoice]))
+        ->assertOk()
+        ->assertSee('Diskon')
+        ->assertSee('150,000.00');
 });
 
 it('duplicates an invoice with a fresh number', function (): void {

@@ -19,7 +19,7 @@ class RoleSeeder extends Seeder
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        $invoiceResources = ['Client', 'Invoice', 'Payment'];
+        $invoiceResources = ['Client', 'Invoice', 'Payment', 'QuotationTemplate'];
 
         $toPermissions = fn (array $names): array => collect($names)
             ->unique()

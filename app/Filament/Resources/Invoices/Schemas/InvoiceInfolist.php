@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Invoices\Schemas;
 
+use App\Models\Invoice;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\RepeatableEntry\TableColumn;
 use Filament\Infolists\Components\TextEntry;
@@ -67,6 +68,10 @@ class InvoiceInfolist
                     ->schema([
                         TextEntry::make('subtotal')
                             ->money('IDR'),
+                        TextEntry::make('discount_description')
+                            ->label('Diskon')
+                            ->state(fn (Invoice $record): ?string => $record->discountDescription())
+                            ->visible(fn (Invoice $record): bool => $record->hasDiscount()),
                         TextEntry::make('tax_amount')
                             ->label('Pajak')
                             ->money('IDR'),

@@ -67,7 +67,7 @@ it('loads the dashboard with invoice widgets', function (): void {
     $invoice = Invoice::factory()->create(['status' => InvoiceStatus::Sent]);
     InvoiceItem::factory()->for($invoice, 'invoice')->create(['qty' => 1, 'unit_price' => 100_000]);
 
-    $this->actingAs(superAdmin())->get('/admin')->assertOk();
+    $this->actingAs(superAdmin())->get('/')->assertOk();
 });
 
 it('renders the stats widget without errors', function (): void {

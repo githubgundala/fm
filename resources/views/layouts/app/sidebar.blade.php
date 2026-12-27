@@ -74,7 +74,7 @@
 
                     <flux:menu.separator />
 
-                    <form method="POST" action="{{ route('logout') }}" class="w-full">
+                    <form method="POST" action="{{ route('filament.admin.auth.logout') }}" class="w-full">
                         @csrf
                         <flux:menu.item
                             as="button"

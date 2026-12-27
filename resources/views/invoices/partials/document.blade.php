@@ -89,8 +89,11 @@
 
 <table class="totals">
     <tr><td>Subtotal</td><td class="angka">{{ number_format((float) $invoice->subtotal, 2, ',', '.') }}</td></tr>
-    @if(((float) $invoice->subtotal + (float) $invoice->tax_amount - (float) $invoice->grand_total) > 0.005)
-        <tr><td>Diskon</td><td class="angka">-{{ number_format((float) $invoice->subtotal + (float) $invoice->tax_amount - (float) $invoice->grand_total, 2, ',', '.') }}</td></tr>
+    @if($invoice->hasDiscount())
+        <tr>
+            <td>Diskon{{ $invoice->discountRateLabel() ? " ({$invoice->discountRateLabel()})" : '' }}</td>
+            <td class="angka">-{{ number_format($invoice->discountAmount(), 2, ',', '.') }}</td>
+        </tr>
     @endif
     @if($invoice->tax_rate !== null)
         <tr><td>Pajak ({{ rtrim(rtrim(number_format((float) $invoice->tax_rate, 2, ',', '.'), '0'), ',') }}%)</td><td class="angka">{{ number_format((float) $invoice->tax_amount, 2, ',', '.') }}</td></tr>

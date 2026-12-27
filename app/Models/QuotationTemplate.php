@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $project_type
  * @property string|null $default_title
  * @property string|null $default_summary
- * @property array|null $default_scope
+ * @property array<int, string>|null $default_scope
  * @property string|null $default_terms
  * @property string|null $default_exclusions
  * @property string|null $default_notes
@@ -51,5 +51,10 @@ class QuotationTemplate extends Model
     public function quotations(): HasMany
     {
         return $this->hasMany(Quotation::class, 'template_id');
+    }
+
+    public function isUsedByQuotations(): bool
+    {
+        return $this->quotations()->exists();
     }
 }

@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Number;
 
 /**
  * @property int $id
@@ -104,6 +105,49 @@ class Invoice extends Model
     public function quotations(): BelongsToMany
     {
         return $this->belongsToMany(Quotation::class, 'quotation_invoice')->withTimestamps();
+    }
+
+    /**
+     * The discount amount actually applied to the invoice.
+     */
+    public function discountAmount(): float
+    {
+        return round(max((float) $this->subtotal + (float) $this->tax_amount - (float) $this->grand_total, 0.0), 2);
+    }
+
+    /**
+     * Determine whether the invoice has a discount applied.
+     */
+    public function hasDiscount(): bool
+    {
+        return $this->discountAmount() > 0.005;
+    }
+
+    /**
+     * Formatted discount rate (e.g. "10%") for percentage discounts, or null otherwise.
+     */
+    public function discountRateLabel(): ?string
+    {
+        if ($this->discount_type !== DiscountType::Percent || ! $this->hasDiscount()) {
+            return null;
+        }
+
+        return rtrim(rtrim(number_format((float) $this->discount_value, 2, ',', '.'), '0'), ',').'%';
+    }
+
+    /**
+     * Human-readable description of the applied discount, or null when there is none.
+     */
+    public function discountDescription(): ?string
+    {
+        if (! $this->hasDiscount()) {
+            return null;
+        }
+
+        $amount = '-'.Number::currency($this->discountAmount(), $this->currency ?: 'IDR');
+        $rate = $this->discountRateLabel();
+
+        return $rate !== null ? "{$amount} ({$rate})" : $amount;
     }
 
     /**

@@ -16,6 +16,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 class QuotationForm
@@ -24,6 +25,7 @@ class QuotationForm
     {
         $record = $schema->getRecord();
         $isLocked = $record instanceof Quotation && ! $record->isEditable();
+        $currentTemplateId = $record instanceof Quotation ? $record->template_id : null;
 
         return $schema
             ->columns(1)
@@ -33,7 +35,19 @@ class QuotationForm
                     ->schema([
                         Select::make('template_id')
                             ->label('Jenis Proyek / Template')
-                            ->relationship('template', 'name')
+                            ->relationship(
+                                name: 'template',
+                                titleAttribute: 'name',
+                                modifyQueryUsing: function (Builder $query) use ($currentTemplateId): Builder {
+                                    return $query->where(function (Builder $query) use ($currentTemplateId): void {
+                                        $query->where('is_active', true);
+
+                                        if ($currentTemplateId !== null) {
+                                            $query->orWhere('id', $currentTemplateId);
+                                        }
+                                    });
+                                },
+                            )
                             ->searchable()
                             ->preload()
                             ->nullable()

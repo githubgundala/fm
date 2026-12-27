@@ -6,13 +6,13 @@ use App\Models\User;
 use function Pest\Livewire\livewire;
 
 test('guests cannot visit the profile page', function () {
-    $this->get('/admin/profile')->assertRedirect('/admin/login');
+    $this->get('/profile')->assertRedirect('/login');
 });
 
 test('authenticated users can visit their profile page', function () {
     $this->actingAs(User::factory()->create());
 
-    $this->get('/admin/profile')->assertOk();
+    $this->get('/profile')->assertOk();
 });
 
 test('users can update their profile name', function () {

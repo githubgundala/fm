@@ -53,6 +53,10 @@ class InvoicesTable
                         'success' => InvoiceStatus::Paid,
                         'danger' => InvoiceStatus::Overdue,
                     ]),
+                TextColumn::make('discount_description')
+                    ->label('Diskon')
+                    ->state(fn (Invoice $record): ?string => $record->discountDescription())
+                    ->placeholder('-'),
                 TextColumn::make('grand_total')
                     ->label('Total')
                     ->money('IDR')

@@ -18,7 +18,7 @@ test('a user can log in to the admin panel with email and password', function ()
         ])
         ->call('authenticate')
         ->assertHasNoFormErrors()
-        ->assertRedirect('/admin');
+        ->assertRedirect('/');
 
     $this->assertAuthenticatedAs($user);
 });

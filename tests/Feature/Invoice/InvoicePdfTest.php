@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\DiscountType;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\InvoiceSetting;
@@ -91,6 +92,21 @@ it('displays the print page', function (): void {
         ->assertOk()
         ->assertSee($invoice->invoice_number)
         ->assertSee('window.print()', false);
+});
+
+it('shows the discount description on the print page', function (): void {
+    $invoice = Invoice::factory()->create([
+        'discount_type' => DiscountType::Percent,
+        'discount_value' => 10,
+        'tax_rate' => null,
+    ]);
+    InvoiceItem::factory()->for($invoice, 'invoice')->create(['qty' => 1, 'unit_price' => 1_000_000]);
+    $invoice->refresh();
+
+    get(route('invoices.print', $invoice))
+        ->assertOk()
+        ->assertSee('Diskon (10%)')
+        ->assertSee('-100.000,00');
 });
 
 it('redirects guests away from the print page', function (): void {
