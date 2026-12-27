@@ -88,14 +88,14 @@ jobs:
               WEB_BACKUP="${WEB_DIR}.backup-$(date +%Y%m%d-%H%M%S)"
               echo "Memindahkan web root lama $WEB_DIR ke $WEB_BACKUP..."
               mv "$WEB_DIR" "$WEB_BACKUP"
-              echo "Membuat symlink web root: $WEB_DIR -> ../app/public"
-              ln -s ../app/public "$WEB_DIR"
+              echo "Membuat symlink web root: $WEB_DIR -> ../../fm/public"
+              ln -s ../../fm/public "$WEB_DIR"
             elif [ -e "$WEB_DIR" ]; then
               echo "ERROR: $WEB_DIR ada tetapi bukan folder/symlink. Pindahkan dulu." >&2
               exit 1
             else
-              echo "Membuat symlink web root: $WEB_DIR -> ../app/public"
-              ln -s ../app/public "$WEB_DIR"
+              echo "Membuat symlink web root: $WEB_DIR -> ../../fm/public"
+              ln -s ../../fm/public "$WEB_DIR"
             fi
 
             # Dependency harus sesuai kode yang di-checkout sebelum artisan dijalankan.
@@ -136,5 +136,5 @@ jobs:
           password: ${{ secrets.SSH_PASSWORD }}
           port: ${{ secrets.SSH_PORT }}
           source: "public/build/*"
-          target: "~/domains/fm.agrp.my.id/app/public/build/"
+          target: "~/domains/agrp.my.id/fm/public/build/"
           rm: true
