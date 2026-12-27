@@ -1,0 +1,140 @@
+name: Deploy (Production)
+
+on:
+  push:
+    branches:
+      - master
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, gd, zip, pdo_sqlite, sqlite3, bcmath, exif, fileinfo, curl
+          coverage: none
+
+      - name: Prepare environment
+        run: cp .env.example .env
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Generate application key
+        run: php artisan key:generate
+
+      - name: Run tests
+        run: php artisan test
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: tests
+    steps:
+      - name: Deploy via SSH (sync + migration)
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          port: ${{ secrets.SSH_PORT }}
+          script_stop: true
+          script: |
+            set -e
+            APP_DIR="$HOME/domains/agrp.my.id/fm"
+            WEB_DIR="$HOME/domains/agrp.my.id/public_html/fm"
+
+            # App root harus berada di luar public_html.
+            if [ ! -d "$APP_DIR/.git" ]; then
+              if [ -d "$APP_DIR" ] && [ -n "$(ls -A "$APP_DIR" 2>/dev/null)" ]; then
+                echo "ERROR: $APP_DIR sudah ada tetapi bukan repository git. Pindahkan/kosongkan dulu." >&2
+                exit 1
+              fi
+              echo "Meng-clone branch master ke $APP_DIR..."
+              git clone --branch master --single-branch git@github.com:githubgundala/fm.git "$APP_DIR"
+            fi
+
+            cd "$APP_DIR"
+
+            if [ ! -f "$APP_DIR/.env" ]; then
+              echo "ERROR: .env belum ada di $APP_DIR." >&2
+              echo "Siapkan .env production dengan DB dan APP_URL=https://fm.agrp.my.id, lalu jalankan ulang workflow." >&2
+              exit 1
+            fi
+
+            if ! grep -q '^APP_URL=.*fm\.agrp\.my\.id' "$APP_DIR/.env"; then
+              echo "ERROR: APP_URL di $APP_DIR/.env belum diarahkan ke fm.agrp.my.id." >&2
+              echo "Deploy dibatalkan agar tidak memakai konfigurasi yang salah." >&2
+              exit 1
+            fi
+
+            # Pastikan checkout berada di branch master.
+            CURRENT_BRANCH="$(git branch --show-current)"
+            if [ "$CURRENT_BRANCH" != "master" ]; then
+              echo "Beralih checkout dari '$CURRENT_BRANCH' ke branch master..."
+              git fetch origin master
+              git checkout -B master origin/master
+            fi
+
+            # Web root harus berupa symlink ke folder public aplikasi.
+            if [ -L "$WEB_DIR" ]; then
+              echo "Web root symlink sudah ada: $(readlink "$WEB_DIR")"
+            elif [ -d "$WEB_DIR" ]; then
+              WEB_BACKUP="${WEB_DIR}.backup-$(date +%Y%m%d-%H%M%S)"
+              echo "Memindahkan web root lama $WEB_DIR ke $WEB_BACKUP..."
+              mv "$WEB_DIR" "$WEB_BACKUP"
+              echo "Membuat symlink web root: $WEB_DIR -> ../app/public"
+              ln -s ../app/public "$WEB_DIR"
+            elif [ -e "$WEB_DIR" ]; then
+              echo "ERROR: $WEB_DIR ada tetapi bukan folder/symlink. Pindahkan dulu." >&2
+              exit 1
+            else
+              echo "Membuat symlink web root: $WEB_DIR -> ../app/public"
+              ln -s ../app/public "$WEB_DIR"
+            fi
+
+            # Dependency harus sesuai kode yang di-checkout sebelum artisan dijalankan.
+            composer install --no-dev --optimize-autoloader --no-interaction
+
+            if [ ! -e public/storage ]; then
+              ln -s ../storage/app/public public/storage
+            fi
+
+            chmod -R 775 storage bootstrap/cache
+            chmod +x .scripts/pull.sh
+            .scripts/pull.sh master
+
+  deploy-assets:
+    runs-on: ubuntu-latest
+    needs: [tests, deploy]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install NPM dependencies
+        run: npm ci
+
+      - name: Build assets
+        run: npm run build
+
+      - name: Upload assets to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          port: ${{ secrets.SSH_PORT }}
+          source: "public/build/*"
+          target: "~/domains/fm.agrp.my.id/app/public/build/"
+          rm: true
