@@ -230,7 +230,7 @@ it('shows discount information in the invoice list when a discount is applied', 
     livewire(ListInvoices::class)
         ->assertSee('Diskon')
         ->assertSee('10%')
-        ->assertSee('100,000.00')
+        ->assertSee('100.000,00')
         ->assertTableColumnStateSet('discount_description', null, $plain);
 });
 
@@ -246,7 +246,7 @@ it('shows the discount on the invoice view page when applied', function (): void
     get(InvoiceResource::getUrl('view', ['record' => $invoice]))
         ->assertOk()
         ->assertSee('Diskon')
-        ->assertSee('150,000.00');
+        ->assertSee('150.000,00');
 });
 
 it('duplicates an invoice with a fresh number', function (): void {

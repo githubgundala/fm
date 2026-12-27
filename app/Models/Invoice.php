@@ -13,7 +13,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Number;
 
 /**
  * @property int $id
@@ -144,7 +143,9 @@ class Invoice extends Model
             return null;
         }
 
-        $amount = '-'.Number::currency($this->discountAmount(), $this->currency ?: 'IDR');
+        $amount = '-'.($this->currency && $this->currency !== 'IDR'
+            ? $this->currency.' '.number_format((float) $this->discountAmount(), 2, '.', ',')
+            : 'Rp '.number_format((float) $this->discountAmount(), 2, ',', '.'));
         $rate = $this->discountRateLabel();
 
         return $rate !== null ? "{$amount} ({$rate})" : $amount;
