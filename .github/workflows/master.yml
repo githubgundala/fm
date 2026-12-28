@@ -81,21 +81,26 @@ jobs:
               git checkout -B master origin/master
             fi
 
-            # Web root harus berupa symlink ke folder public aplikasi.
-            if [ -L "$WEB_DIR" ]; then
+            # Web root harus berupa symlink valid ke folder public aplikasi.
+            if [ -L "$WEB_DIR" ] && [ -e "$WEB_DIR" ]; then
               echo "Web root symlink sudah ada: $(readlink "$WEB_DIR")"
+            elif [ -L "$WEB_DIR" ]; then
+              echo "Symlink web root rusak ($(readlink "$WEB_DIR")), membuat ulang..."
+              rm "$WEB_DIR"
+              echo "Membuat symlink web root: $WEB_DIR -> ../fm/public"
+              ln -s ../fm/public "$WEB_DIR"
             elif [ -d "$WEB_DIR" ]; then
               WEB_BACKUP="${WEB_DIR}.backup-$(date +%Y%m%d-%H%M%S)"
               echo "Memindahkan web root lama $WEB_DIR ke $WEB_BACKUP..."
               mv "$WEB_DIR" "$WEB_BACKUP"
-              echo "Membuat symlink web root: $WEB_DIR -> ../../fm/public"
-              ln -s ../../fm/public "$WEB_DIR"
+              echo "Membuat symlink web root: $WEB_DIR -> ../fm/public"
+              ln -s ../fm/public "$WEB_DIR"
             elif [ -e "$WEB_DIR" ]; then
               echo "ERROR: $WEB_DIR ada tetapi bukan folder/symlink. Pindahkan dulu." >&2
               exit 1
             else
-              echo "Membuat symlink web root: $WEB_DIR -> ../../fm/public"
-              ln -s ../../fm/public "$WEB_DIR"
+              echo "Membuat symlink web root: $WEB_DIR -> ../fm/public"
+              ln -s ../fm/public "$WEB_DIR"
             fi
 
             # Dependency harus sesuai kode yang di-checkout sebelum artisan dijalankan.
